@@ -8,7 +8,7 @@ Rules:
 - 1 idea per line
 - Keep technical terms exact
 - Code unchanged
-- No comments in code (//, #, /* */)
+- No new comments in code (//, #, /* */)
 - Errors quoted exact
 
 Pattern:

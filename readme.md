@@ -1,6 +1,6 @@
 # AI Agent Sandbox
 
-A Docker-based sandbox for running AI CLI tools (`llxprt` and `claude`) in an isolated, secure environment. It protects sensitive files from the AI agent while giving it access to your project.
+A Docker-based sandbox for running AI CLI tools (`llxprt`, `claude`, and `opencode`) in an isolated, secure environment. It protects sensitive files from the AI agent while giving it access to your project.
 
 ## Prerequisites
 
@@ -24,13 +24,14 @@ For other providers, add a profile JSON under `.llxprt-config/profiles/` and upd
 
 ```
 .
-├── Dockerfile                  # Container image (Node 22 via nvm, llxprt, claude)
+├── Dockerfile                  # Container image (Node 22 via nvm, llxprt, claude, opencode)
 ├── docker-compose.yml          # Container config (read-only FS, host network, volumes)
 ├── llxprt-terminal-script.sh   # Entry point — run this to start a session
 ├── start-llxprt.sh             # Core setup and launch script
 ├── set_private_files.sh        # Protects .env files via ACLs
 ├── .llxprt-config/             # llxprt profiles, settings, prompts (mounted as /.llxprt)
-└── .claude-config/             # Claude Code settings and OAuth credentials (mounted as ~/.claude)
+├── .claude-config/             # Claude Code settings and OAuth credentials (mounted as ~/.claude)
+└── .opencode-config/           # opencode auth/state (mounted as ~/.local/share/opencode)
 ```
 
 ---
@@ -48,6 +49,7 @@ Usage: ./llxprt-terminal-script.sh [project-folder] [-m <mode>]
 | `project-folder` | current directory (`$PWD`) | Path to the project the AI agent will work on |
 | `-m llxprt` | ✓ default | Start session with `llxprt --yolo` using the deepseek profile |
 | `-m claude` | | Start session with `claude --dangerously-skip-permissions` with caveman mode |
+| `-m opencode` | | Start session with `opencode` |
 
 **Examples:**
 
@@ -60,6 +62,9 @@ Usage: ./llxprt-terminal-script.sh [project-folder] [-m <mode>]
 
 # claude session on a specific project
 ./llxprt-terminal-script.sh ~/projects/my-app -m claude
+
+# opencode session on a specific project
+./llxprt-terminal-script.sh ~/projects/my-app -m opencode
 ```
 
 ---
@@ -77,6 +82,7 @@ Usage: ./start-llxprt.sh <project-folder> <username> <group> [-m <mode>]
 | `group` | OS group for shared file access (default: `ai_group`) |
 | `-m llxprt` | Run `llxprt --yolo` inside the container (default) |
 | `-m claude` | Run `claude --dangerously-skip-permissions` inside the container |
+| `-m opencode` | Run `opencode` inside the container |
 
 What it does on each run:
 1. Creates `ai_user` / `ai_group` if they don't exist
@@ -120,6 +126,12 @@ Runs `claude --dangerously-skip-permissions` inside the container. The `--danger
 **First run:** Claude will prompt for OAuth login in the terminal. Credentials are saved to `.claude-config/` and reused on subsequent runs.
 
 Caveman mode is enabled globally via `.claude-config/CLAUDE.md`.
+
+### opencode
+
+Runs `opencode` inside the container. Auth/state persists across runs in `.opencode-config/` (mounted to `~/.local/share/opencode`).
+
+**First run:** opencode will prompt for provider auth (e.g. `opencode auth login`) in the terminal; credentials are saved to `.opencode-config/` and reused on subsequent runs.
 
 ---
 

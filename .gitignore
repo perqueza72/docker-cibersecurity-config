@@ -1,5 +1,7 @@
 .env
 .llxprt-config/
+.opencode-config/
+.git-config/
 .claude-config/.credentials.json
 .claude-config/.claude.json
 .claude-config/oauth/

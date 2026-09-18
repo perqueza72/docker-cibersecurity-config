@@ -16,12 +16,16 @@ done
 
 if [ -z "$FOLDER" ]; then
     echo "Error: folder must be provided." >&2
-    echo "Usage: $0 <folder> [-m llxprt|claude]" >&2
+    echo "Usage: $0 <folder> [-m llxprt|claude|opencode]" >&2
     exit 1
 fi
 
 CONFIG_DIR="$(dirname "$(readlink -f "$0")")"
 CLAUDE_CREDS="$CONFIG_DIR/.claude-config/.credentials.json"
+
+# Keep opencode's ported commands/AGENTS.md in sync with Claude Code skills
+# (source of truth: .claude/skills/*/SKILL.md) before every session.
+"$CONFIG_DIR/sync-opencode-skills.sh"
 
 case $MODE in
   llxprt) export CONTAINER_CMD="llxprt --yolo";;
@@ -34,7 +38,8 @@ case $MODE in
       export CONTAINER_CMD="claude --dangerously-skip-permissions"
     fi
     ;;
-  *) echo "Unknown mode: $MODE. Use 'llxprt' or 'claude'." >&2; exit 1;;
+  opencode) export CONTAINER_CMD="opencode";;
+  *) echo "Unknown mode: $MODE. Use 'llxprt', 'claude', or 'opencode'." >&2; exit 1;;
 esac
 
 echo "Mode: $MODE → $CONTAINER_CMD"

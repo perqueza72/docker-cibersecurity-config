@@ -1,4 +1,12 @@
 {
+  "model": "opus",
+  "effortLevel": "medium",
+  "skipDangerousModePermissionPrompt": true,
   "theme": "dark",
-  "dangerouslySkipPermissions": true
+  "fileCheckpointingEnabled": false,
+  "dangerouslySkipPermissions": true,
+  "saveHistory": false,
+  "storeConversations": false,
+  "persistSessions": false,
+  "memory": false
 }
