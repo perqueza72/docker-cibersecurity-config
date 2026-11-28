@@ -1,18 +1,38 @@
 #!/bin/bash
-# Regenerates .opencode-config/AGENTS.md + .opencode-config/commands/*.md
-# FROM .claude/skills/*/SKILL.md (Claude is the source of truth).
+# Copies host skills (~/.claude/skills, linked from ~/workspace/ai-skills) into
+# .claude-config/skills for the container, and regenerates
+# .opencode-config/AGENTS.md + .opencode-config/commands/*.md from them.
 # Safe to re-run any time; every run fully overwrites its own output.
 # Wired into start-llxprt.sh so it runs on every session start.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-CLAUDE_SKILLS_DIR="$SCRIPT_DIR/.claude/skills"
+CLAUDE_SKILLS_DIR="${CLAUDE_SKILLS_DIR:-$HOME/.claude/skills}"
+CONTAINER_SKILLS_DIR="$SCRIPT_DIR/.claude-config/skills"
 OPENCODE_DIR="$SCRIPT_DIR/.opencode-config"
 COMMANDS_DIR="$OPENCODE_DIR/commands"
 AGENTS_MD="$OPENCODE_DIR/AGENTS.md"
 OPENCODE_JSON="$OPENCODE_DIR/opencode.json"
+SYNC_MARKER=".synced-from-host"
 
-mkdir -p "$COMMANDS_DIR"
+mkdir -p "$COMMANDS_DIR" "$CONTAINER_SKILLS_DIR"
+
+find "$CONTAINER_SKILLS_DIR" -mindepth 1 -maxdepth 1 -type d \
+  -exec test -f "{}/$SYNC_MARKER" ';' -exec rm -rf '{}' +
+copied=0
+for src in "$CLAUDE_SKILLS_DIR"/*/; do
+  src="${src%/}"
+  [ -f "$src/SKILL.md" ] || continue
+  dest="$CONTAINER_SKILLS_DIR/$(basename "$src")"
+  if [ -e "$dest" ]; then
+    echo "WARN: $dest exists and is not host-synced; left as is." >&2
+    continue
+  fi
+  cp -rL "$src" "$dest"
+  touch "$dest/$SYNC_MARKER"
+  copied=$((copied + 1))
+done
+echo "Copied $copied skill(s) into .claude-config/skills for the container."
 
 python3 - "$CLAUDE_SKILLS_DIR" "$COMMANDS_DIR" "$AGENTS_MD" "$OPENCODE_JSON" "$HOME/.claude.json" <<'PYEOF'
 import sys, os, re, glob, json
@@ -143,7 +163,7 @@ if os.path.isdir(skills_dir):
 
 header = (
     "# Ported from Claude Code skills (auto-generated — do NOT edit by hand)\n"
-    "# Source of truth: .claude/skills/*/SKILL.md (symlinked from ~/.claude/skills)\n"
+    "# Source of truth: ~/workspace/ai-skills (linked into ~/.claude/skills)\n"
     "# Regenerate: ./sync-opencode-skills.sh (runs automatically at session start)\n\n"
 )
 

@@ -37,9 +37,12 @@ There is no test suite. "Verifying a change" means: rebuild the image (`./build-
 - `.claude-config/` — Claude Code's home dir inside the container (OAuth creds, settings, skills). `.claude-config/CLAUDE.md` is the global memory file loaded *inside the sandboxed container* (not this repo's own CLAUDE.md) — it turns on "ultra caveman" response mode by default for agent sessions.
 - `.opencode-config/` — opencode auth/state. `AGENTS.md` and `commands/*.md` here are **generated**, not hand-edited.
 
-### Skill porting: `.claude/skills/` → opencode
+### Skill porting: host skills → container + opencode
 
-`.claude/skills/*/SKILL.md` is the source of truth for agent skills. `sync-opencode-skills.sh` (run automatically by `llxprt-terminal-script.sh` on every session start, and safe to re-run manually) regenerates `.opencode-config/AGENTS.md` and `.opencode-config/commands/*.md` from those SKILL.md files, so opencode gets equivalent slash commands. It cross-checks each skill's MCP tool references (`mcp__<server>__<tool>` mentions, plus a best-effort text match on server names) against `.opencode-config/opencode.json`'s configured `mcp` servers and Claude's `~/.claude.json` `mcpServers`; skills that depend on an MCP server opencode doesn't have configured are **skipped** (logged under "Skipped" in the generated `AGENTS.md`) rather than ported broken. Never hand-edit the generated files — edit the source `SKILL.md` and re-run the sync script.
+Agent skills are not stored in this repo. The source of truth is the `ai-skills` repo (`~/workspace/ai-skills`, `git@gitlab.com:perqueza72/ai-skills.git`), linked into the host's `~/.claude/skills` by `skill-sync`. `sync-opencode-skills.sh` (run automatically by `llxprt-terminal-script.sh` on every session start, and safe to re-run manually) reads `~/.claude/skills` (override with `CLAUDE_SKILLS_DIR`) and:
+
+- copies every skill into `.claude-config/skills/` (gitignored) with symlinks resolved, because host symlinks don't resolve inside the container. Copies carry a `.synced-from-host` marker and are replaced on every run; a skill folder there without the marker is left alone, so container-only skills can live there.
+- regenerates `.opencode-config/AGENTS.md` and `.opencode-config/commands/*.md` from those SKILL.md files, so opencode gets equivalent slash commands. It cross-checks each skill's MCP tool references (`mcp__<server>__<tool>` mentions, plus a best-effort text match on server names) against `.opencode-config/opencode.json`'s configured `mcp` servers and Claude's `~/.claude.json` `mcpServers`; skills that depend on an MCP server opencode doesn't have configured are **skipped** (logged under "Skipped" in the generated `AGENTS.md`) rather than ported broken. Never hand-edit the generated files — edit the source `SKILL.md` and re-run the sync script.
 
 ## Security model (don't weaken without discussion)
 

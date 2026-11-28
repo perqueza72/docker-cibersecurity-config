@@ -19,3 +19,5 @@
 .claude-config/backups/
 .claude-config/plugins/
 .claude-config/mcp-needs-auth-cache.json
+.claude/skills/
+.claude-config/skills/
